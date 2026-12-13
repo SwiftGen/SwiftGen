@@ -47,8 +47,8 @@ extension Strings.PlaceholderType {
     let patternFloat = "[aefg]"
     // like in "%3$" to make positional specifiers
     let position = "(\\d+\\$)?"
-    // precision like in "%1.2f"
-    let precision = "[-+# 0]?\\d?(?:\\.\\d)?"
+    // optional flag, field width and precision like in "%1.2f", "%10d" or "%016llx"
+    let precision = "[-+# 0]?\\d*(?:\\.\\d+)?"
 
     do {
       return try NSRegularExpression(
