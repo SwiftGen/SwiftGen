@@ -88,6 +88,18 @@ final class StringPlaceholderTypeTests: XCTestCase {
     XCTAssertEqual(placeholders, [])
   }
 
+  func testParseMultiDigitFieldWidthAndPrecision() throws {
+    // Field widths and precisions can have more than one digit (e.g. "%10d", "%016llx", "%.12f").
+    // Foundation treats each of these as a placeholder that consumes an argument, so SwiftGen
+    // must detect them too, otherwise the generated accessor would be missing a parameter.
+    let formats = ["%10d", "%016llx", "%.12f", "%20.10f"]
+    for format in formats {
+      let placeholders = try Strings.PlaceholderType.placeholderTypes(fromFormat: format)
+      let expected: Strings.PlaceholderType = format.hasSuffix("f") ? .float : .int
+      XCTAssertEqual(placeholders, [expected], "Failed to parse format \"\(format)\"")
+    }
+  }
+
   func testParseDuplicateFormatPlaceholders() throws {
     let placeholders = try Strings.PlaceholderType.placeholderTypes(fromFormat: "Text: %1$@; %1$@.")
     XCTAssertEqual(placeholders, [.object])
