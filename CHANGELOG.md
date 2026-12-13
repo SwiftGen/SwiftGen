@@ -16,6 +16,7 @@ _None_
 
 * Strings: the parser now recognizes format placeholders that use a multi-digit field width or precision (such as `%10d`, `%016llx` or `%.12f`), so the generated accessors no longer silently drop those arguments.  
   [@amalsaidov](https://github.com/amalsaidov)
+  [#1174](https://github.com/SwiftGen/SwiftGen/pull/1174)
 * Build: Fixed the `rake cli:install` command and with it the Homebrew formula.  
   [Liquidsoul](https://github.com/liquidsoul)
   [#1030](https://github.com/SwiftGen/SwiftGen/issues/1030)
