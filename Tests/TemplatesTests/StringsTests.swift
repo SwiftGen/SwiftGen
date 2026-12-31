@@ -4,7 +4,11 @@
 // MIT Licence
 //
 
+import PathKit
+import Stencil
 import StencilSwiftKit
+import SwiftGenCLI
+import SwiftGenKit
 import TestUtils
 import XCTest
 
@@ -138,5 +142,50 @@ final class StringsTests: XCTestCase {
       contextVariations: variationsObjC,
       outputExtension: "m"
     )
+  }
+
+  func testBackslashEscapingInTemplates() throws {
+    let tempDir = try Path.uniqueTemporary()
+    defer { try? tempDir.delete() }
+
+    let stringsFile = tempDir + "Backslashes.strings"
+    try stringsFile.write(
+      #"""
+      "symbols" = "Only: [ \\ ]";
+      "with_backslash" = "value with \\ double quotes";
+      "literal_newline" = "C:\\new\\readme.txt";
+      "escaped_quote" = "escaped \\\"quote\\\"";
+      "interpolation" = "literal \\(foo) here";
+      "real_newline" = "line1\nline2";
+      "real_tab_and_literal_t" = "tab\tand\\tliteral";
+      """#
+    )
+
+    let parser = try Strings.Parser()
+    try parser.searchAndParse(path: stringsFile)
+    let context = parser.stencilContext()
+
+    let swiftTemplates = ["flat-swift4", "flat-swift5", "structured-swift4", "structured-swift5"]
+    for templateName in swiftTemplates {
+      let templatePath = Path.bundledTemplates + "strings" + "\(templateName).stencil"
+      let template = try Template.load(from: templatePath, modernSpacing: true)
+      let output = try template.render(context)
+
+      XCTAssertTrue(output.contains(#"fallback: "Only: [ \\ ]""#), templateName)
+      XCTAssertTrue(output.contains(#"fallback: "value with \\ double quotes""#), templateName)
+      XCTAssertTrue(output.contains(#"fallback: "C:\\new\\readme.txt""#), templateName)
+      XCTAssertTrue(output.contains(#"fallback: "escaped \\\"quote\\\"""#), templateName)
+      XCTAssertTrue(output.contains(#"fallback: "literal \\(foo) here""#), templateName)
+      XCTAssertTrue(output.contains(#"fallback: "line1\nline2""#), templateName)
+      XCTAssertTrue(output.contains(#"fallback: "tab\tand\\tliteral""#), templateName)
+    }
+
+    let objcPath = Path.bundledTemplates + "strings" + "objc-m.stencil"
+    let objcTemplate = try Template.load(from: objcPath, modernSpacing: true)
+    let objcOutput = try objcTemplate.render(context)
+    XCTAssertTrue(objcOutput.contains(#"@"Only: [ \\ ]""#))
+    XCTAssertTrue(objcOutput.contains(#"@"value with \\ double quotes""#))
+    XCTAssertTrue(objcOutput.contains(#"@"C:\\new\\readme.txt""#))
+    XCTAssertTrue(objcOutput.contains(#"@"escaped \\\"quote\\\"""#))
   }
 }

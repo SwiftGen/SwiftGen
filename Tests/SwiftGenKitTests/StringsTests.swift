@@ -4,6 +4,7 @@
 // MIT Licence
 //
 
+import PathKit
 @testable import SwiftGenKit
 import TestUtils
 import XCTest
@@ -237,6 +238,53 @@ final class StringsTests: XCTestCase {
 
     let result = parser.stencilContext()
     XCTDiffContexts(result, expected: "plurals-unsupported", sub: .strings)
+  }
+
+  func testBackslashEscaping() throws {
+    let tempDir = try Path.uniqueTemporary()
+    defer { try? tempDir.delete() }
+
+    let stringsFile = tempDir + "Backslashes.strings"
+    try stringsFile.write(
+      #"""
+      /* Comment with C:\path\to\file */
+      "symbols" = "Only: [ \\ ]";
+      "with_backslash" = "value with \\ double quotes";
+      "literal_newline" = "C:\\new\\readme.txt";
+      "escaped_quote" = "escaped \\\"quote\\\"";
+      "interpolation" = "literal \\(foo) here";
+      "real_newline" = "line1\nline2";
+      "real_cr" = "line1\rline2";
+      "real_tab_and_literal_t" = "tab\tand\\tliteral";
+      "key\\with\\backslash" = "value";
+      """#
+    )
+
+    let parser = try Strings.Parser()
+    try parser.searchAndParse(path: stringsFile)
+
+    let context = parser.stencilContext()
+    let tables = try XCTUnwrap(context["tables"] as? [[String: Any]])
+    let levels = try XCTUnwrap(tables.first?["levels"] as? [String: Any])
+    let strings = try XCTUnwrap(levels["strings"] as? [[String: Any]])
+
+    var byName: [String: [String: Any]] = [:]
+    for entry in strings {
+      if let name = entry["name"] as? String {
+        byName[name] = entry
+      }
+    }
+
+    XCTAssertEqual(byName["symbols"]?["comment"] as? String, #"Comment with C:\path\to\file"#)
+    XCTAssertEqual(byName["symbols"]?["translation"] as? String, #"Only: [ \\ ]"#)
+    XCTAssertEqual(byName["with_backslash"]?["translation"] as? String, #"value with \\ double quotes"#)
+    XCTAssertEqual(byName["literal_newline"]?["translation"] as? String, #"C:\\new\\readme.txt"#)
+    XCTAssertEqual(byName["escaped_quote"]?["translation"] as? String, #"escaped \\"quote\\""#)
+    XCTAssertEqual(byName["interpolation"]?["translation"] as? String, #"literal \\(foo) here"#)
+    XCTAssertEqual(byName["real_newline"]?["translation"] as? String, #"line1\nline2"#)
+    XCTAssertEqual(byName["real_cr"]?["translation"] as? String, #"line1\rline2"#)
+    XCTAssertEqual(byName["real_tab_and_literal_t"]?["translation"] as? String, "tab\tand\\\\tliteral")
+    XCTAssertEqual(byName[#"key\with\backslash"#]?["key"] as? String, #"key\\with\\backslash"#)
   }
 
   // MARK: - Custom options

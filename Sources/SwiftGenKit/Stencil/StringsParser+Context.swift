@@ -7,6 +7,12 @@
 import Foundation
 
 private extension String {
+  var escaped: String {
+    self
+      .replacingOccurrences(of: "\\", with: "\\\\")
+      .newlineEscaped
+  }
+
   var newlineEscaped: String {
     self
       .replacingOccurrences(of: "\n", with: "\\n")
@@ -24,8 +30,8 @@ extension Strings.Parser {
     let entryToStringMapper = { (entry: Strings.Entry, _: [String]) -> [String: Any] in
       var result: [String: Any] = [
         "name": entry.keyStructure.last ?? "",
-        "key": entry.key.newlineEscaped,
-        "translation": entry.translation.newlineEscaped
+        "key": entry.key.escaped,
+        "translation": entry.translation.escaped
       ]
 
       if let comment = entry.comment {
