@@ -4,6 +4,7 @@
 // MIT Licence
 //
 
+import PathKit
 @testable import SwiftGenKit
 import TestUtils
 import XCTest
@@ -258,6 +259,53 @@ final class StringsTests: XCTestCase {
       XCTAssertEqual(key, "SomeOptionThatDoesntExist", "Failed for unexpected option \(key)")
     } catch let error {
       XCTFail("Unexpected error occured: \(error)")
+    }
+  }
+
+  // MARK: - Deterministic sorting
+
+  func testDeterministicSortingForCaseVariantEntries() throws {
+    let tempDir = try Path.uniqueTemporary()
+    defer { try? tempDir.delete() }
+    let lines = [
+      "\"Hello World\" = \"value1\";", "\"hello world\" = \"value2\";",
+      "\"Alpha.Beta\" = \"v3\";", "\"Alpha.beta\" = \"v4\";",
+      "\"SameKey\" = \"v5\";", "\"samekey\" = \"v6\";"
+    ]
+    let stringsFile = tempDir + "Localizable.strings"
+    for content in [lines.joined(separator: "\n"), lines.reversed().joined(separator: "\n")] {
+      try stringsFile.write(content)
+      for _ in 0..<10 {
+        let parser = try Strings.Parser()
+        try parser.searchAndParse(path: stringsFile)
+        let tables = try XCTUnwrap(parser.stencilContext()["tables"] as? [[String: Any]])
+        let levels = try XCTUnwrap(tables.first?["levels"] as? [String: Any])
+        let rootStrings = try XCTUnwrap(levels["strings"] as? [[String: Any]])
+        let children = try XCTUnwrap(levels["children"] as? [[String: Any]])
+        let alphaStrings = try XCTUnwrap(children.first?["strings"] as? [[String: Any]])
+        let rootKeys = rootStrings.compactMap { $0["key"] as? String }
+        XCTAssertEqual(rootKeys, ["Hello World", "hello world", "SameKey", "samekey"])
+        XCTAssertEqual(alphaStrings.compactMap { $0["key"] as? String }, ["Alpha.Beta", "Alpha.beta"])
+      }
+    }
+  }
+
+  func testDeterministicSortingForCaseVariantTables() throws {
+    let tempDir = try Path.uniqueTemporary()
+    defer { try? tempDir.delete() }
+    let upperFile = tempDir + "upper" + "Localizable.strings"
+    let lowerFile = tempDir + "lower" + "localizable.strings"
+    try upperFile.parent().mkpath()
+    try lowerFile.parent().mkpath()
+    try upperFile.write("\"key\" = \"upper\";\n")
+    try lowerFile.write("\"key\" = \"lower\";\n")
+    for _ in 0..<10 {
+      for paths in [[upperFile, lowerFile], [lowerFile, upperFile]] {
+        let parser = try Strings.Parser()
+        try paths.forEach { try parser.searchAndParse(path: $0) }
+        let tables = try XCTUnwrap(parser.stencilContext()["tables"] as? [[String: Any]])
+        XCTAssertEqual(tables.compactMap { $0["name"] as? String }, ["Localizable", "localizable"])
+      }
     }
   }
 }
