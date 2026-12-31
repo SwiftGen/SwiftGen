@@ -14,6 +14,8 @@ _None_
 
 ### Bug Fixes
 
+* Strings & Files: Ensure deterministic sorting of `StencilContext` entries, tables, groups, and directories when names differ only by case or file extension.  
+  [#1135](https://github.com/SwiftGen/SwiftGen/issues/1135)
 * Build: Fixed the `rake cli:install` command and with it the Homebrew formula.  
   [Liquidsoul](https://github.com/liquidsoul)
   [#1030](https://github.com/SwiftGen/SwiftGen/issues/1030)

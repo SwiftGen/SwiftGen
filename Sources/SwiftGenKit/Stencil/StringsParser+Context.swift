@@ -40,7 +40,7 @@ extension Strings.Parser {
     }
 
     let tables = self.tables
-      .sorted { $0.key.lowercased() < $1.key.lowercased() }
+      .sorted { ($0.key.lowercased(), $0.key) < ($1.key.lowercased(), $1.key) }
       .map { name, entries in
         [
           "name": name,
@@ -70,7 +70,7 @@ extension Strings.Parser {
     // collect strings for this level
     let strings = entries
       .filter { $0.keyStructure.count == keyPath.count + 1 }
-      .sorted { $0.key.lowercased() < $1.key.lowercased() }
+      .sorted { ($0.key.lowercased(), $0.key) < ($1.key.lowercased(), $1.key) }
       .map { mapper($0, keyPath) }
 
     if !strings.isEmpty {
