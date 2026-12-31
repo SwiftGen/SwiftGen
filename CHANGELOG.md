@@ -14,6 +14,9 @@ _None_
 
 ### Bug Fixes
 
+* Strings: Escape literal backslashes in keys and translations so generated string literals compile cleanly.  
+  [hvboq](https://github.com/hvboq)
+  [#1141](https://github.com/SwiftGen/SwiftGen/issues/1141)
 * Build: Fixed the `rake cli:install` command and with it the Homebrew formula.  
   [Liquidsoul](https://github.com/liquidsoul)
   [#1030](https://github.com/SwiftGen/SwiftGen/issues/1030)
