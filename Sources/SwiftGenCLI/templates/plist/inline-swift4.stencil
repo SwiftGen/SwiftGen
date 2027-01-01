@@ -38,9 +38,10 @@ import Foundation
   {%- set propertyType %}{% call typeBlock metadata %}{% endset -%}
   static let {{propertyName}}: {{propertyType}} = {%+ call valueBlock data[key] metadata +%}
 {% endmacro %}
+{% macro escapedString value %}{{ value|replace:'\','\\'|replace:'"','\"'|replace:'\n','\\n','regex'|replace:'\r','\\r','regex'|replace:'\t','\\t','regex'|replace:'\u0000','\\0','regex' }}{% endmacro %}
 {% macro valueBlock value metadata %}
   {%- if metadata.type == "String" -%}
-    "{{ value }}"
+    "{% call escapedString value %}"
   {%- elif metadata.type == "Date" -%}
     Date(timeIntervalSinceReferenceDate: {{ value.timeIntervalSinceReferenceDate }})
   {%- elif metadata.type == "Optional" -%}
@@ -52,7 +53,7 @@ import Foundation
     {%- endfor %}]
   {%- elif metadata.type == "Dictionary" -%}
     [{% for key,value in value -%}
-      "{{key}}": {%+ call valueBlock value metadata.properties[key] -%}
+      "{% call escapedString key %}": {%+ call valueBlock value metadata.properties[key] -%}
       {{ ", " if not forloop.last }}
     {%- empty -%}
       :
