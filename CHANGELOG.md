@@ -14,6 +14,8 @@ _None_
 
 ### Bug Fixes
 
+* JSON/YAML/Plist: Escape special characters (`\`, `"`, `\n`, `\r`, `\t`, `\0`) in `inline-swift4` and `inline-swift5` templates so string values and dictionary keys generate valid Swift literals.  
+  [#551](https://github.com/SwiftGen/SwiftGen/issues/551)
 * Build: Fixed the `rake cli:install` command and with it the Homebrew formula.  
   [Liquidsoul](https://github.com/liquidsoul)
   [#1030](https://github.com/SwiftGen/SwiftGen/issues/1030)
